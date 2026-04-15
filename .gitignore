@@ -1,0 +1,5 @@
+*.ps1
+*.bat
+*.env
+.DS_Store
+node_modules/
