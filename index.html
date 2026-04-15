@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PropChain | Ko'chmas Mulk Blockchain Tizimi</title>
+    <meta name="description" content="Ko'chmas mulkni blockchain texnologiyasi yordamida ro'yxatdan o'tkazish, egasini tekshirish, o'tkazish va tarixini kuzatish tizimi.">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+<!-- MINING OVERLAY -->
+<div class="overlay" id="overlay">
+    <div class="spinner"></div>
+    <div class="overlay-text">Blockchain-ga yozilmoqda...</div>
+    <div class="overlay-hash" id="overlayHash">Hash hisoblanyapti...</div>
+</div>
+
+<!-- TOAST -->
+<div id="toast">
+    <span class="toast-icon" id="toastIcon">✅</span>
+    <span class="toast-msg" id="toastMsg"></span>
+</div>
+
+<!-- TRANSFER MODAL -->
+<div class="modal-backdrop" id="transferModal">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title"><i data-lucide="arrow-right-left" style="width:18px;height:18px;vertical-align:middle;margin-right:6px;"></i>Mulk Egasini O'tkazish</span>
+            <button class="modal-close" onclick="closeModal('transferModal')">×</button>
+        </div>
+        <input type="hidden" id="transferPropId">
+        <div class="form-group">
+            <label>Joriy Egasi</label>
+            <input type="text" id="transferFrom" readonly style="opacity:0.6;">
+        </div>
+        <div class="form-group">
+            <label>Yangi Egasi (To'liq Ism)</label>
+            <input type="text" id="transferTo" placeholder="Masalan: Hasan Rahimov">
+        </div>
+        <div class="form-group">
+            <label>Sotish Narxi (USD)</label>
+            <input type="number" id="transferPrice" placeholder="75000">
+        </div>
+        <div class="form-group">
+            <label>Izoh</label>
+            <textarea id="transferRemarks" rows="2" placeholder="Masalan: Notarial kelishuv asosida o'tkazildi"></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="executeTransfer()">
+            <i data-lucide="check-circle"></i> O'tkazishni Tasdiqlash
+        </button>
+    </div>
+</div>
+
+<!-- DOCUMENT MODAL -->
+<div class="modal-backdrop" id="docModal">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title"><i data-lucide="file-plus" style="width:18px;height:18px;vertical-align:middle;margin-right:6px;"></i>Hujjat Qo'shish</span>
+            <button class="modal-close" onclick="closeModal('docModal')">×</button>
+        </div>
+        <input type="hidden" id="docPropId">
+        <div class="form-group">
+            <label>Hujjat Nomi</label>
+            <input type="text" id="docName" placeholder="Masalan: Kadastral pasport">
+        </div>
+        <div class="form-group">
+            <label>Kim tomonidan (Shaxs/Idora)</label>
+            <input type="text" id="docUploader" placeholder="Masalan: Yer Kadastr Qo'mitasi">
+        </div>
+        <div class="form-group">
+            <label>Hujjat Fayli (Hash uchun)</label>
+            <input type="file" id="docFile" style="color:var(--text-gray);">
+        </div>
+        <button class="btn btn-primary" onclick="executeAddDoc()">
+            <i data-lucide="upload-cloud"></i> Blockchain-ga Saqlash
+        </button>
+    </div>
+</div>
+
+<!-- ACCESS MODAL -->
+<div class="modal-backdrop" id="accessModal">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title"><i data-lucide="shield" style="width:18px;height:18px;vertical-align:middle;margin-right:6px;"></i>Kirish Nazorati</span>
+            <button class="modal-close" onclick="closeModal('accessModal')">×</button>
+        </div>
+        <input type="hidden" id="accessPropId">
+        <div class="form-group" style="display:flex;align-items:center;justify-content:space-between;">
+            <label style="margin-bottom:0;">Ommaviy Kirish (Hamma ko'radi)</label>
+            <label class="switch">
+                <input type="checkbox" id="accessPublic" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
+        <div class="form-group" id="allowedUsersGroup">
+            <label>Ruxsat berilgan Shaxslar (vergul bilan)</label>
+            <textarea id="allowedUsers" rows="3" placeholder="Ali Valiyev, Hasan Rahimov, Nodir Toshmatov"></textarea>
+        </div>
+        <button class="btn btn-primary" onclick="saveAccess()">
+            <i data-lucide="save"></i> Saqlash
+        </button>
+    </div>
+</div>
+
+<!-- NAVBAR -->
+<nav>
+    <div class="logo">
+        <i data-lucide="building-2"></i>
+        Prop<span>Chain</span>
+    </div>
+    <div class="nav-links">
+        <a href="#" id="tab-btn-properties" class="active" onclick="showTab('properties')">
+            <i data-lucide="building" style="width:14px;height:14px;"></i> Mulklar
+        </a>
+        <a href="#" id="tab-btn-register" onclick="showTab('register')">
+            <i data-lucide="plus-circle" style="width:14px;height:14px;"></i> Ro'yxat
+        </a>
+        <a href="#" id="tab-btn-history" onclick="showTab('history')">
+            <i data-lucide="history" style="width:14px;height:14px;"></i> Tarix
+        </a>
+        <a href="#" id="tab-btn-verify" onclick="showTab('verify')">
+            <i data-lucide="shield-check" style="width:14px;height:14px;"></i> Tekshirish
+        </a>
+        <a href="#" id="tab-btn-explorer" onclick="showTab('explorer')">
+            <i data-lucide="blocks" style="width:14px;height:14px;"></i> Explorer
+        </a>
+    </div>
+</nav>
+
+<!-- STATS BAR -->
+<div class="stats-bar" id="statsBar">
+    <div class="stat-item">
+        <div class="stat-num" id="statTotal">0</div>
+        <div class="stat-lbl">Jami Mulklar</div>
+    </div>
+    <div class="stat-item">
+        <div class="stat-num" id="statBlocks">1</div>
+        <div class="stat-lbl">Blockchain Bloklari</div>
+    </div>
+    <div class="stat-item">
+        <div class="stat-num" id="statTransfers">0</div>
+        <div class="stat-lbl">Ega O'tkazishlar</div>
+    </div>
+    <div class="stat-item">
+        <div class="stat-num" id="statDocs">0</div>
+        <div class="stat-lbl">Saqlangan Hujjatlar</div>
+    </div>
+</div>
+
+<div class="container">
+
+    <!-- ===== PROPERTIES TAB ===== -->
+    <div id="tab-properties" class="tab active">
+        <div class="section-header">
+            <h1 class="section-title"><i data-lucide="building-2" style="width:26px;height:26px;vertical-align:middle;margin-right:8px;color:var(--gold);"></i>Barcha Ko'chmas Mulklar</h1>
+            <button class="btn btn-secondary btn-sm" onclick="showTab('register')">
+                <i data-lucide="plus"></i> Yangi Qo'shish
+            </button>
+        </div>
+        <div class="property-grid" id="propertyGrid">
+            <!-- cards here -->
+        </div>
+    </div>
+
+    <!-- ===== REGISTER TAB ===== -->
+    <div id="tab-register" class="tab">
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title"><i data-lucide="plus-square"></i> Yangi Mulk Ro'yxatga Olish</div>
+                <div class="form-group">
+                    <label>Mulk Turi</label>
+                    <select id="propType">
+                        <option value="UY">🏠 Uy / Hovli</option>
+                        <option value="KVARTIRA">🏢 Kvartira / Xonadon</option>
+                        <option value="YER">🌾 Yer / Dala</option>
+                        <option value="OFIS">🏛️ Ofis / Tijorat Binosi</option>
+                        <option value="OMBOR">🏭 Ombor / Sanoat</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Manzil (To'liq)</label>
+                    <input type="text" id="propAddress" placeholder="Masalan: Toshkent sh., Yunusobod t., 12-uy">
+                </div>
+                <div class="form-group">
+                    <label>Joriy Egasi (To'liq Ism)</label>
+                    <input type="text" id="propOwner" placeholder="Masalan: Alisher Nazarov">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Maydon (m²)</label>
+                        <input type="number" id="propArea" placeholder="150">
+                    </div>
+                    <div class="form-group">
+                        <label>Bahosi (USD)</label>
+                        <input type="number" id="propPrice" placeholder="80000">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Tavsif</label>
+                    <textarea id="propDesc" rows="3" placeholder="Mulk haqida qo'shimcha ma'lumot..."></textarea>
+                </div>
+                <button class="btn btn-primary" onclick="registerProperty()">
+                    <i data-lucide="database"></i> Blockchain-ga Kiritish
+                </button>
+            </div>
+
+            <div>
+                <div class="card" style="margin-bottom:1.5rem;">
+                    <div class="card-title"><i data-lucide="info"></i> Qanday Ishlaydi?</div>
+                    <div style="display:flex;flex-direction:column;gap:1rem;">
+                        <div style="display:flex;gap:12px;align-items:flex-start;">
+                            <div style="width:32px;height:32px;border-radius:8px;background:var(--gold-dim);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;">1</div>
+                            <div><strong>Ro'yxatdan O'tkazish</strong><br><span style="font-size:0.82rem;color:var(--text-gray);">Mulk ma'lumotlari SHA-256 bilan hash qilinib blockchain-ga yoziladi.</span></div>
+                        </div>
+                        <div style="display:flex;gap:12px;align-items:flex-start;">
+                            <div style="width:32px;height:32px;border-radius:8px;background:var(--gold-dim);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;">2</div>
+                            <div><strong>Hujjatlar Saqlash</strong><br><span style="font-size:0.82rem;color:var(--text-gray);">Kadastral pasport, xarita va boshqa hujjatlar hash shaklida saqlanadi.</span></div>
+                        </div>
+                        <div style="display:flex;gap:12px;align-items:flex-start;">
+                            <div style="width:32px;height:32px;border-radius:8px;background:var(--gold-dim);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;">3</div>
+                            <div><strong>Ega O'tkazish</strong><br><span style="font-size:0.82rem;color:var(--text-gray);">Mulk boshqa shaxsga o'tkazilganda bu ham blockchain-da saqlanadi.</span></div>
+                        </div>
+                        <div style="display:flex;gap:12px;align-items:flex-start;">
+                            <div style="width:32px;height:32px;border-radius:8px;background:var(--gold-dim);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;">4</div>
+                            <div><strong>Haqiqiylikni Tekshirish</strong><br><span style="font-size:0.82rem;color:var(--text-gray);">Zanjir yaxlitligi har doim tekshiriladi. Ma'lumot o'zgartirib bo'lmaydi.</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== HISTORY TAB ===== -->
+    <div id="tab-history" class="tab">
+        <div class="section-header">
+            <h2 class="section-title"><i data-lucide="history" style="width:24px;height:24px;vertical-align:middle;margin-right:8px;color:var(--gold);"></i>Mulk Tarixi</h2>
+        </div>
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title"><i data-lucide="search"></i> Mulk Qidirish</div>
+                <div class="form-group">
+                    <label>Mulk ID-si</label>
+                    <input type="text" id="historyPropId" placeholder="Masalan: PROP-123456">
+                </div>
+                <button class="btn btn-primary" onclick="loadHistory()">
+                    <i data-lucide="search"></i> Tarixni Ko'rish
+                </button>
+                <div id="historyCurrentOwner" style="margin-top:1.5rem;padding:1rem;border-radius:12px;background:var(--gold-dim);border:1px solid var(--border-gold);display:none;">
+                    <div style="font-size:0.75rem;color:var(--text-gray);margin-bottom:4px;">HOZIRGI EGA</div>
+                    <div style="font-weight:800;font-size:1.05rem;" id="historyOwnerName"></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title"><i data-lucide="route"></i> Ta'minot Zanjiri Tarixi</div>
+                <div class="timeline-wrap" id="historyTimeline">
+                    <p style="color:var(--text-gray);font-size:0.9rem;">Mulk ID-sini kiriting va tarixini ko'ring.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== VERIFY TAB ===== -->
+    <div id="tab-verify" class="tab">
+        <div style="max-width:650px;margin:0 auto;">
+            <div class="card">
+                <div class="card-title"><i data-lucide="shield-check"></i> Mulk va Egasini Tekshirish</div>
+                <div class="form-group">
+                    <label>Mulk ID-si</label>
+                    <input type="text" id="verifyPropId" placeholder="Masalan: PROP-123456">
+                </div>
+                <div class="form-group">
+                    <label>Tekshirish Uchun Ism (Ixtiyoriy)</label>
+                    <input type="text" id="verifyOwnerName" placeholder="Kim ekanligini tekshirmoqchisiz?">
+                </div>
+                <div style="display:flex;gap:1rem;">
+                    <button class="btn btn-primary" style="flex:1;" onclick="verifyProperty()">
+                        <i data-lucide="check-circle"></i> Haqiqiyligini Tekshirish
+                    </button>
+                    <button class="btn btn-secondary" style="flex:1;" onclick="auditChain()">
+                        <i data-lucide="list-checks"></i> Zanjirni Audit Qilish
+                    </button>
+                </div>
+                <div class="verify-result" id="verifyResult"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== EXPLORER TAB ===== -->
+    <div id="tab-explorer" class="tab">
+        <div class="section-header">
+            <h2 class="section-title"><i data-lucide="layers" style="width:24px;height:24px;vertical-align:middle;margin-right:8px;color:var(--gold);"></i>Global Blockchain Explorer</h2>
+            <span id="explorerChainValid" style="font-size:0.8rem;padding:0.35rem 0.9rem;border-radius:8px;font-weight:700;"></span>
+        </div>
+        <div id="explorerBlocks"></div>
+    </div>
+
+</div>
+
+<script type="module" src="app.js"></script>
+<script>
+function showTab(id) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+    document.getElementById('tab-btn-' + id).classList.add('active');
+    if (window.lucide) lucide.createIcons();
+    if (id === 'explorer') window.renderExplorer && window.renderExplorer();
+}
+
+function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+}
+</script>
+</body>
+</html>
